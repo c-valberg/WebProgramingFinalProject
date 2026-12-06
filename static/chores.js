@@ -15,10 +15,9 @@ const canDrop = (listEl, item) => {
   return target === me || target === item.dataset.original;
 };
 
-// Left square = who has it now. Badge = it's away from its original owner.
+// Badge = it's away from its original owner.
 function refreshOwner(item) {
   const list = item.closest(".chore-list");
-  item.style.setProperty("--owner-color", `var(--owner-${list.dataset.color})`);
 
   const locked = !canPick(list);
   item.classList.toggle("locked", locked);

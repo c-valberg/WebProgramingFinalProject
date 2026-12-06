@@ -30,7 +30,7 @@
     {% for u in users %}
     <div class="col-md-4">
       <h2 class="h5">{{ u.username }}</h2>
-      <div class="chore-list" data-user-id="{{ u.id }}"
+      <div class="chore-list" data-user-id="{{ u.id }}" style="--owner-color: var(--owner-{{ u.id % 6 }})"
            data-color="{{ u.id % 6 }}" data-initials="{{ u.username[:2]|upper }}" data-name="{{ u.username }}">
         {% for c in chores if c.assignee_id == u.id %}{{ chore_card(c) }}{% endfor %}
       </div>
@@ -39,7 +39,8 @@
 
     <div class="col-md-4">
       <h2 class="h5">Unassigned</h2>
-      <div class="chore-list" data-user-id="" data-color="none" data-initials="" data-name="Unassigned">
+      <div class="chore-list" data-user-id="" data-color="none" data-initials="" data-name="Unassigned"
+           style="--owner-color: var(--owner-none)">
         {% for c in chores if c.assignee_id is none %}{{ chore_card(c) }}{% endfor %}
       </div>
     </div>
