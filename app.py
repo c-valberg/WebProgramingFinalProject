@@ -1,6 +1,6 @@
 from functools import wraps
 
-from flask import Flask, render_template, session, redirect, url_for, flash, abort, request, jsonify
+from flask import Flask, render_template, session, redirect, url_for, flash, request, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf import FlaskForm
 from flask_wtf.csrf import CSRFProtect
@@ -36,9 +36,6 @@ class Chore(db.Model):
     assignee_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
     # Whoever the chore was first given to. Members can always send it back to them.
     original_assignee_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
-    # Two foreign keys point at User now, so each relationship has to say which one it uses.
-    assignee = db.relationship("User", foreign_keys=[assignee_id])
-    original_assignee = db.relationship("User", foreign_keys=[original_assignee_id])
 
 class Preference(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -122,16 +119,9 @@ def chores():
         flash("Chore added!", "success")
         return redirect(url_for("chores"))
     all_chores = Chore.query.all()
-    preference_lookup = {
-        (preference.user_id, preference.chore_id): preference.dislike
-        for preference in Preference.query.all()
-    }
-    preferences = {
-        chore.id: preference_lookup[(chore.assignee_id, chore.id)]
-        for chore in all_chores
-        if chore.assignee_id is not None
-        and (chore.assignee_id, chore.id) in preference_lookup
-    }
+    saved = {(p.user_id, p.chore_id): p.dislike for p in Preference.query.all()}
+    # a chore's color is its current assignee's rating; unassigned chores never match
+    preferences = {c.id: saved[(c.assignee_id, c.id)] for c in all_chores if (c.assignee_id, c.id) in saved}
     return render_template("chores.html", form=form,
                            users=User.query.all(), chores=all_chores,
                            preferences=preferences)
@@ -165,6 +155,9 @@ def move_chore(chore_id):
         target = data["assignee_id"]  # an int user id, or None for Unassigned
         if target is not None and (isinstance(target, bool) or not isinstance(target, int)):
             return jsonify(ok=False, error="assignee_id must be a user id or null"), 400
+        # Members can't take a chore out of someone else's list.
+        if not is_admin and chore.assignee_id not in (None, me):
+            return jsonify(ok=False, error="Not allowed"), 403
         # Members can take a chore for themselves or send it back to its original
         # assignee. Everything else, including unassigning, is admin-only.
         allowed_targets = {me}
@@ -212,20 +205,10 @@ def update_preference(chore_id):
         return jsonify(ok=False, error="Chore not found"), 404
     if chore.assignee_id != session["user_id"]:
         return jsonify(ok=False, error="Not allowed"), 403
-
-    preference = Preference.query.filter_by(
-        user_id=session["user_id"],
-        chore_id=chore_id,
-    ).first()
-    if preference is None:
-        preference = Preference(
-            user_id=session["user_id"],
-            chore_id=chore_id,
-            dislike=dislike,
-        )
-        db.session.add(preference)
-    else:
-        preference.dislike = dislike
+    preference = (Preference.query.filter_by(user_id=session["user_id"], chore_id=chore_id).first()
+                  or Preference(user_id=session["user_id"], chore_id=chore_id))
+    preference.dislike = dislike
+    db.session.add(preference)   # no-op if it already exists
     db.session.commit()
     return jsonify(ok=True, dislike=dislike)
 
@@ -260,7 +243,7 @@ def seed_database():
         db.session.add(user)
         db.session.flush()
         db.session.add_all([
-            Chore(title=title, assignee=user, original_assignee_id=user.id)
+            Chore(title=title, assignee_id=user.id, original_assignee_id=user.id)
             for title in chores
         ])
     if first_run:

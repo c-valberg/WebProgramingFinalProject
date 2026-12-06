@@ -7,23 +7,19 @@
   --owner-4: #4338ca;
   --owner-5: #6c757d;
   --owner-none: #adb5bd;
+  --dislike-1: #6dbf7b;
+  --dislike-2: #a7c95d;
+  --dislike-3: #e0d05c;
+  --dislike-4: #e58a55;
+  --dislike-5: #d65353;
 }
-.chore { background: #fff3b0; padding: .5rem .75rem; margin-bottom: .5rem; border-radius: .25rem; cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,.2); border-left: 6px solid var(--owner-color, var(--owner-none)); display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.chore-origin { flex-shrink: 0; background: var(--origin-color, var(--owner-none)); color: #fff; font-size: .7rem; font-weight: 600; padding: .1rem .45rem; border-radius: 999px; }
-.chore.preference-board-unset { background-color: #fff3b0; }
-.chore.preference-board-1 { background-color: #6dbf7b; }
-.chore.preference-board-2 { background-color: #a7c95d; }
-.chore.preference-board-3 { background-color: #e0d05c; }
-.chore.preference-board-4 { background-color: #e58a55; }
-.chore.preference-board-5 { background-color: #d65353; }
-.chore-preference-button {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: inherit;
-  cursor: pointer;
-  text-align: left;
-}
+.preference-color-1 { background-color: var(--dislike-1); }
+.preference-color-2 { background-color: var(--dislike-2); }
+.preference-color-3 { background-color: var(--dislike-3); }
+.preference-color-4 { background-color: var(--dislike-4); }
+.preference-color-5 { background-color: var(--dislike-5); }
+
+
 .preference-value {
   border: 0;
   border-radius: 999px;
@@ -31,11 +27,6 @@
   font-weight: 700;
   padding: .2rem .65rem;
 }
-.preference-color-1 { background-color: #6dbf7b; }
-.preference-color-2 { background-color: #a7c95d; }
-.preference-color-3 { background-color: #e0d05c; color: #212529; }
-.preference-color-4 { background-color: #e58a55; }
-.preference-color-5 { background-color: #d65353; }
 .preference-slider {
   accent-color: var(--preference-color, #e0d05c);
 }
@@ -108,6 +99,7 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
 .swiss-hero { padding-block: clamp(3rem, 12vh, 8rem); }
 
 /* buttons */
+
 .btn { border-radius: 0; font-weight: 600; letter-spacing: -.03em; }
 .btn-primary, .btn-accent {
   --bs-btn-color: var(--paper); --bs-btn-bg: var(--ink); --bs-btn-border-color: var(--ink);
@@ -121,6 +113,7 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
   --bs-btn-active-color: var(--paper); --bs-btn-active-bg: var(--ink); --bs-btn-active-border-color: var(--ink);
 }
 .btn-link { --bs-btn-color: var(--ink); --bs-btn-hover-color: var(--ink); }
+.chore-preference-button { border: 0; background: transparent; padding: 0; color: inherit; cursor: pointer; text-align: left; }
 
 /* forms, alerts, table, modal */
 .form-control, .form-select { border-radius: 0; border-color: var(--ink); background-color: transparent; }
@@ -134,7 +127,80 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
 .modal-content { background: var(--paper); border: 1px solid var(--ink); border-radius: 0; }
 
 /* chore board: keep the dislike colors, lose the rounded "app" look */
-.chore-list { border: 1px dashed var(--ink); border-radius: 0; }
-.chore { border-radius: 0; box-shadow: none; font-weight: 600; letter-spacing: -.03em;
-         border-block: 1px solid var(--ink); border-right: 1px solid var(--ink); }
 .chore-origin, .preference-value { border-radius: 0; }
+
+#board h2 { font-size: 1.25rem; margin-bottom: .75rem; }
+#board h2::before { content: "+"; font-weight: 600; margin-right: .5rem; }
+
+.chore-list { min-height: 120px; padding: 0; border: 0; border-top: 3px solid var(--ink); border-radius: 0; }
+
+.chore {
+  --dislike: 0;
+  --dislike-color: transparent;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin: 0;
+  padding: .85rem .25rem 1.15rem;
+  border: 0;
+  border-top: 1px solid var(--ink);
+  border-radius: 0;
+  box-shadow: none;
+  cursor: grab;
+  background-color: var(--paper);
+  /* faint full-width track so the bar reads as "n out of 5" */
+  background-image: linear-gradient(rgba(17,17,17,.12), rgba(17,17,17,.12));
+  background-size: 100% 6px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+}
+.chore:first-child { border-top: 0; }
+.chore:last-child { border-bottom: 1px solid var(--ink); }
+.chore:hover { background-color: var(--ink); color: var(--paper); }
+.sortable-ghost { opacity: .35; }
+
+/* owner: small square, color set by the JS */
+.chore::before {
+  content: "";
+  flex-shrink: 0;
+  width: .8rem;
+  height: .8rem;
+  background: var(--owner-color, var(--owner-none));
+}
+
+/* dislike: bar along the bottom, 20% of the width per point */
+.chore::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 6px;
+  width: calc(var(--dislike) * 20%);
+  background: var(--dislike-color);
+}
+
+.chore-title { flex: 1; font-size: 1.1rem; font-weight: 600; letter-spacing: -.04em; line-height: 1.05; }
+.chore-origin { font-size: .7rem; font-weight: 600; letter-spacing: 0; }
+
+/* dislike bar on board chores: the JS keeps data-dislike up to date */
+.chore[data-dislike="1"] { --dislike: 1; --dislike-color: var(--dislike-1); }
+.chore[data-dislike="2"] { --dislike: 2; --dislike-color: var(--dislike-2); }
+.chore[data-dislike="3"] { --dislike: 3; --dislike-color: var(--dislike-3); }
+.chore[data-dislike="4"] { --dislike: 4; --dislike-color: var(--dislike-4); }
+.chore[data-dislike="5"] { --dislike: 5; --dislike-color: var(--dislike-5); }
+
+.preference-color-3 { color: #212529; }   /* dark text on the yellow pill */
+
+/* locked chores, drop targets, wobble */
+.chore.locked { cursor: not-allowed; }
+.chore.locked:hover { background-color: var(--paper); color: var(--ink); }
+.chore-list.no-drop { opacity: .3; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+.chore.shake { animation: shake .35s; }
