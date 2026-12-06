@@ -12,3 +12,12 @@ Users could only drag chores either into their own column or the
 column of the user to which they were automatically assigned. You 
 could consider a color-coding system where the color of the chore's
 virtual sticky note is determined by who is assigned to complete it.
+
+
+12/5
+I would recommend a slight change in your rules. 
+It doesn't make sense to me that I can move chores from myself to unassigned
+ (that feels like what everyone probably already does). 
+ It does however make sense to be able to move chores from another user to myself. 
+ Ideally a chore would also track of the individual it was originally assigned to 
+ and could always be moved back there.

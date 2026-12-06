@@ -9,7 +9,7 @@ from wtforms import StringField, PasswordField, SubmitField, SelectField
 from wtforms.validators import DataRequired, Length
 
 
-APP_NAME = "Chore Tracker"  # change this once and it updates everywhere
+APP_NAME = "Your Turn, Buddy"  # change this once and it updates everywhere
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "change-me"  # move to an environment variable later
@@ -34,8 +34,11 @@ class Chore(db.Model):
     title = db.Column(db.String(100), nullable=False)
     done = db.Column(db.Boolean, default=False, nullable=False)
     assignee_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
-    assignee = db.relationship("User")
-
+    # Whoever the chore was first given to. Members can always send it back to them.
+    original_assignee_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
+    # Two foreign keys point at User now, so each relationship has to say which one it uses.
+    assignee = db.relationship("User", foreign_keys=[assignee_id])
+    original_assignee = db.relationship("User", foreign_keys=[original_assignee_id])
 
 class Preference(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -113,7 +116,8 @@ def chores():
         if session["role"] != "admin" and assignee_id not in (None, session["user_id"]):
             flash("Members can only assign chores to themselves.", "danger")
             return redirect(url_for("chores"))
-        db.session.add(Chore(title=form.title.data, assignee_id=assignee_id))
+        db.session.add(Chore(title=form.title.data, assignee_id=assignee_id,
+                             original_assignee_id=assignee_id))
         db.session.commit()
         flash("Chore added!", "success")
         return redirect(url_for("chores"))
@@ -159,11 +163,20 @@ def move_chore(chore_id):
 
     if "assignee_id" in data:
         target = data["assignee_id"]  # an int user id, or None for Unassigned
-        if not is_admin and (chore.assignee_id not in (None, me) or target not in (None, me)):
+        if target is not None and (isinstance(target, bool) or not isinstance(target, int)):
+            return jsonify(ok=False, error="assignee_id must be a user id or null"), 400
+        # Members can take a chore for themselves or send it back to its original
+        # assignee. Everything else, including unassigning, is admin-only.
+        allowed_targets = {me}
+        if chore.original_assignee_id is not None:
+            allowed_targets.add(chore.original_assignee_id)
+        if not is_admin and target not in allowed_targets:
             return jsonify(ok=False, error="Not allowed"), 403
         if target is not None and db.session.get(User, target) is None:
             return jsonify(ok=False, error="No such user"), 400
         chore.assignee_id = target
+        if chore.original_assignee_id is None and target is not None:
+            chore.original_assignee_id = target  # first assignment becomes the "home"
 
     if "done" in data:
         if not isinstance(data["done"], bool):
@@ -182,7 +195,8 @@ def move_chore(chore_id):
             preference = saved_preference.dislike
 
     db.session.commit()
-    return jsonify(ok=True, preference=preference)
+    return jsonify(ok=True, preference=preference,
+                original_assignee_id=chore.original_assignee_id)
 
 
 @app.patch("/api/chores/<int:chore_id>/preference")
@@ -225,17 +239,30 @@ DEMO_USERS = [
 ]
 UNASSIGNED_CHORES = ["Wash the dishes", "Vacuum the living room", "Do the laundry", "Take out the trash"]
 
+def add_original_assignee_column():
+    """create_all() won't alter an existing table, so add the new column to an old site.db by hand (SQLite)."""
+    columns = [row[1] for row in db.session.execute(db.text("PRAGMA table_info(chore)"))]
+    if "original_assignee_id" not in columns:
+        db.session.execute(db.text(
+            "ALTER TABLE chore ADD COLUMN original_assignee_id INTEGER REFERENCES user(id)"))
+        db.session.execute(db.text("UPDATE chore SET original_assignee_id = assignee_id"))
+        db.session.commit()
 
 def seed_database():
     """Creates tables and adds any missing demo users, so new ones also show up in an existing site.db."""
     db.create_all()
+    add_original_assignee_column() 
     first_run = User.query.first() is None
     for username, password, role, chores in DEMO_USERS:
         if User.query.filter_by(username=username).first():
             continue
         user = User(username=username, password_hash=generate_password_hash(password), role=role)
         db.session.add(user)
-        db.session.add_all([Chore(title=title, assignee=user) for title in chores])
+        db.session.flush()
+        db.session.add_all([
+            Chore(title=title, assignee=user, original_assignee_id=user.id)
+            for title in chores
+        ])
     if first_run:
         db.session.add_all([Chore(title=title) for title in UNASSIGNED_CHORES])
     db.session.commit()

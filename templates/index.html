@@ -2,8 +2,13 @@
 {% block title %}{{ app_name }}: shared chores, no nagging{% endblock %}
 
 {% block content %}
-<section class="hero">
+<section class="swiss-hero">
     <div class="container">
+        <p class="swiss-meta mb-5"><span class="swiss-plus"></span><span>{{ app_name }}</span></p>
+        <p class="swiss-kicker">the</p>
+        <h1 class="swiss-title">chore<span class="swiss-invert">board</span></h1>
+        <p class="swiss-noun">noun</p>
+        <p class="swiss-def">a shared list of household work, split fairly, with no nagging.</p>
         {% if session.get('user_id') %}
             <a href="{{ url_for('chores') }}" class="btn btn-accent btn-lg">Go to my chores</a>
         {% else %}
@@ -11,5 +16,4 @@
         {% endif %}
     </div>
 </section>
-
 {% endblock %}

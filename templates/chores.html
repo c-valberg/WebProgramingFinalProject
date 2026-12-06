@@ -18,10 +18,12 @@
     {% for u in users %}
     <div class="col-md-4">
       <h2 class="h5">{{ u.username }}</h2>
-      <div class="chore-list" data-user-id="{{ u.id }}">
+      <div class="chore-list" data-user-id="{{ u.id }}"
+           data-color="{{ u.id % 6 }}" data-initials="{{ u.username[:2]|upper }}" data-name="{{ u.username }}">
         {% for c in chores if c.assignee_id == u.id %}
-          <div class="chore preference-board-{{ preferences.get(c.id, 'unset') }}" data-id="{{ c.id }}">
-            {{ c.title }}
+          <div class="chore preference-board-{{ preferences.get(c.id, 'unset') }}"
+               data-id="{{ c.id }}" data-original="{{ c.original_assignee_id or '' }}">
+            <span class="chore-title">{{ c.title }}</span>
           </div>
         {% endfor %}
       </div>
@@ -30,9 +32,12 @@
 
     <div class="col-md-4">
       <h2 class="h5">Unassigned</h2>
-      <div class="chore-list" data-user-id="">
+      <div class="chore-list" data-user-id="" data-color="none" data-initials="" data-name="Unassigned">
         {% for c in chores if c.assignee_id is none %}
-          <div class="chore preference-board-unset" data-id="{{ c.id }}">{{ c.title }}</div>
+          <div class="chore preference-board-unset"
+               data-id="{{ c.id }}" data-original="{{ c.original_assignee_id or '' }}">
+            <span class="chore-title">{{ c.title }}</span>
+          </div>
         {% endfor %}
       </div>
     </div>
@@ -48,17 +53,39 @@ const me = board.dataset.me;
 const isAdmin = board.dataset.admin === "true";
 const csrf = document.querySelector('meta[name="csrf-token"]').content;
 
-// A list is "usable" if it's mine, the Unassigned list (id ""), or I'm an admin
-const canUse = (listEl) => isAdmin || listEl.dataset.userId === "" || listEl.dataset.userId === me;
+const canDrop = (listEl, item) => {
+  if (isAdmin) return true;
+  const target = listEl.dataset.userId;
+  if (target === "") return false;                           // members can't unassign
+  return target === me || target === item.dataset.original;  // own list, or back to original owner
+};
+
+function refreshOwner(item) {
+  const list = item.closest(".chore-list");
+  item.style.setProperty("--owner-color", `var(--owner-${list.dataset.color})`);
+
+  item.querySelector(".chore-origin")?.remove();
+  const originalId = item.dataset.original;
+  if (originalId === "" || originalId === list.dataset.userId) return;
+  const home = board.querySelector(`.chore-list[data-user-id="${originalId}"]`);
+  if (!home) return;
+  const badge = document.createElement("span");
+  badge.className = "chore-origin";
+  badge.style.setProperty("--origin-color", `var(--owner-${home.dataset.color})`);
+  badge.title = `Originally ${home.dataset.name}'s chore`;
+  badge.textContent = `from ${home.dataset.initials}`;
+  item.appendChild(badge);
+}
+
+document.querySelectorAll(".chore").forEach(refreshOwner);
 
 document.querySelectorAll(".chore-list").forEach((list) => {
   new Sortable(list, {
     group: {
       name: "chores",
-      pull: (to, from) => canUse(from.el),
-      put:  (to, from) => canUse(to.el),
+      pull: true,
+      put: (to, from, dragEl) => canDrop(to.el, dragEl),
     },
-    disabled: !canUse(list),   // other members' lists are locked for non-admins
     animation: 150,
     onEnd: async (evt) => {
       if (evt.from === evt.to) return;            // just reordered, nothing to save
@@ -82,11 +109,14 @@ document.querySelectorAll(".chore-list").forEach((list) => {
         "preference-board-5",
       );
       const result = await res.json();
+      evt.item.dataset.original = result.original_assignee_id ?? "";  
+
       if (target === "" || result.preference === null) {
         evt.item.classList.add("preference-board-unset");
       } else {
         evt.item.classList.add(`preference-board-${result.preference}`);
       }
+      refreshOwner(evt.item);   
     },
   });
 });

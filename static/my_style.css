@@ -1,5 +1,15 @@
 .chore-list { min-height: 120px; padding: .5rem; border: 2px dashed #ccc; border-radius: .5rem; }
-.chore { background: #fff3b0; padding: .5rem .75rem; margin-bottom: .5rem; border-radius: .25rem; cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+:root {
+  --owner-0: #2f6fdd;
+  --owner-1: #8e44ad;
+  --owner-2: #17a2b8;
+  --owner-3: #d63384;
+  --owner-4: #4338ca;
+  --owner-5: #6c757d;
+  --owner-none: #adb5bd;
+}
+.chore { background: #fff3b0; padding: .5rem .75rem; margin-bottom: .5rem; border-radius: .25rem; cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,.2); border-left: 6px solid var(--owner-color, var(--owner-none)); display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.chore-origin { flex-shrink: 0; background: var(--origin-color, var(--owner-none)); color: #fff; font-size: .7rem; font-weight: 600; padding: .1rem .45rem; border-radius: 999px; }
 .chore.preference-board-unset { background-color: #fff3b0; }
 .chore.preference-board-1 { background-color: #6dbf7b; }
 .chore.preference-board-2 { background-color: #a7c95d; }
@@ -42,3 +52,89 @@
   border-radius: 999px;
   background: var(--preference-color, #e0d05c);
 }
+
+/* ---------- Swiss typography theme ---------- */
+:root {
+  --paper: #e8e8e5;
+  --ink: #111;
+  --ink-soft: #555;
+  --bs-body-bg: var(--paper);
+  --bs-body-color: var(--ink);
+  --bs-body-font-family: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --bs-secondary-color: var(--ink-soft);
+  --bs-border-color: var(--ink);
+  --bs-link-color-rgb: 17, 17, 17;
+  --bs-link-hover-color-rgb: 17, 17, 17;
+}
+body { letter-spacing: -.02em; }
+
+/* paper grain; delete this rule if you don't want it */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;   /* so it never blocks dragging or clicks */
+  z-index: 9999;
+  opacity: .5;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+h1, h2, h3, h4, h5, h6 { font-weight: 800; letter-spacing: -.05em; line-height: .95; text-transform: lowercase; }
+a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
+
+/* nav + footer */
+.site-nav {
+  --bs-navbar-color: var(--ink);
+  --bs-navbar-hover-color: var(--ink);
+  --bs-navbar-active-color: var(--ink);
+  padding-block: 1.5rem;
+}
+.site-nav .navbar-brand { font-weight: 800; letter-spacing: -.05em; text-transform: lowercase; color: var(--ink); }
+.site-nav .navbar-brand::before { content: "+"; font-weight: 600; margin-right: .6rem; }
+.site-nav .nav-link { font-size: .85rem; font-weight: 600; text-transform: lowercase; }
+.site-nav .nav-link:hover { text-decoration: underline; }
+.site-footer { padding-block: 2rem; }
+.login-wrap { max-width: 32rem; }
+
+/* type pieces */
+.swiss-meta { display: flex; justify-content: space-between; align-items: baseline; font-size: .75rem; font-weight: 600; margin: 0; }
+.swiss-plus::before { content: "+"; font-size: 1.5rem; font-weight: 600; line-height: 1; }
+.swiss-kicker, .swiss-noun { font-style: italic; font-weight: 600; font-size: 1.5rem; letter-spacing: -.05em; margin: 0; }
+.swiss-title { font-size: clamp(3.5rem, 13vw, 9rem); font-weight: 800; letter-spacing: -.07em; line-height: .88; margin: 0 0 1.5rem; }
+.swiss-title--sm { font-size: clamp(2.5rem, 7vw, 4.5rem); }
+.swiss-invert { background: var(--ink); color: var(--paper); padding: 0 .05em .05em; }
+.swiss-def { font-size: clamp(1.25rem, 3vw, 1.9rem); font-weight: 600; letter-spacing: -.05em; line-height: 1.05; max-width: 22ch; margin: .25rem 0 2rem; }
+.swiss-hero { padding-block: clamp(3rem, 12vh, 8rem); }
+
+/* buttons */
+.btn { border-radius: 0; font-weight: 600; letter-spacing: -.03em; }
+.btn-primary, .btn-accent {
+  --bs-btn-color: var(--paper); --bs-btn-bg: var(--ink); --bs-btn-border-color: var(--ink);
+  --bs-btn-hover-color: var(--ink); --bs-btn-hover-bg: transparent; --bs-btn-hover-border-color: var(--ink);
+  --bs-btn-active-color: var(--paper); --bs-btn-active-bg: var(--ink); --bs-btn-active-border-color: var(--ink);
+  --bs-btn-disabled-color: var(--paper); --bs-btn-disabled-bg: var(--ink); --bs-btn-disabled-border-color: var(--ink);
+}
+.btn-secondary {
+  --bs-btn-color: var(--ink); --bs-btn-bg: transparent; --bs-btn-border-color: var(--ink);
+  --bs-btn-hover-color: var(--paper); --bs-btn-hover-bg: var(--ink); --bs-btn-hover-border-color: var(--ink);
+  --bs-btn-active-color: var(--paper); --bs-btn-active-bg: var(--ink); --bs-btn-active-border-color: var(--ink);
+}
+.btn-link { --bs-btn-color: var(--ink); --bs-btn-hover-color: var(--ink); }
+
+/* forms, alerts, table, modal */
+.form-control, .form-select { border-radius: 0; border-color: var(--ink); background-color: transparent; }
+.form-control:focus, .form-select:focus { background-color: transparent; border-color: var(--ink); box-shadow: 0 0 0 .2rem rgba(17,17,17,.3); }
+.form-control::placeholder { color: var(--ink-soft); opacity: 1; }
+.form-check-input { border-color: var(--ink); border-radius: 0; background-color: transparent; }
+.form-check-input:checked { background-color: var(--ink); border-color: var(--ink); }
+.alert { --bs-alert-bg: transparent; --bs-alert-color: var(--ink); --bs-alert-border-color: var(--ink); border-radius: 0; }
+.table { --bs-table-bg: transparent; --bs-table-color: var(--ink); }
+.table thead th { font-size: .75rem; font-weight: 600; }
+.modal-content { background: var(--paper); border: 1px solid var(--ink); border-radius: 0; }
+
+/* chore board: keep the dislike colors, lose the rounded "app" look */
+.chore-list { border: 1px dashed var(--ink); border-radius: 0; }
+.chore { border-radius: 0; box-shadow: none; font-weight: 600; letter-spacing: -.03em;
+         border-block: 1px solid var(--ink); border-right: 1px solid var(--ink); }
+.chore-origin, .preference-value { border-radius: 0; }
