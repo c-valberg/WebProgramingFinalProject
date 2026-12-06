@@ -2,6 +2,16 @@
 {% block title %}Chore board | {{ app_name }}{% endblock %}
 
 {% block content %}
+{% macro chore_card(c) %}
+  <div class="chore"
+       data-id="{{ c.id }}" data-original="{{ c.original_assignee_id or '' }}" data-dislike="{{ preferences.get(c.id, '') }}">
+    <span class="chore-title">{{ c.title }}</span>
+    <span class="chore-actions">
+      <button type="button" class="chore-action" data-action="edit">edit</button>
+      <button type="button" class="chore-action" data-action="delete">delete</button>
+    </span>
+  </div>
+{% endmacro %}
 <div class="container py-4">
 
   <form method="POST" class="row g-2 mb-4" novalidate>
@@ -22,12 +32,7 @@
       <h2 class="h5">{{ u.username }}</h2>
       <div class="chore-list" data-user-id="{{ u.id }}"
            data-color="{{ u.id % 6 }}" data-initials="{{ u.username[:2]|upper }}" data-name="{{ u.username }}">
-        {% for c in chores if c.assignee_id == u.id %}
-          <div class="chore"
-               data-id="{{ c.id }}" data-original="{{ c.original_assignee_id or '' }}" data-dislike="{{ preferences.get(c.id, '') }}">
-            <span class="chore-title">{{ c.title }}</span>
-          </div>
-        {% endfor %}
+        {% for c in chores if c.assignee_id == u.id %}{{ chore_card(c) }}{% endfor %}
       </div>
     </div>
     {% endfor %}
@@ -35,12 +40,26 @@
     <div class="col-md-4">
       <h2 class="h5">Unassigned</h2>
       <div class="chore-list" data-user-id="" data-color="none" data-initials="" data-name="Unassigned">
-        {% for c in chores if c.assignee_id is none %}
-            <div class="chore"
-               data-id="{{ c.id }}" data-original="{{ c.original_assignee_id or '' }}" data-dislike="{{ preferences.get(c.id, '') }}">
-            <span class="chore-title">{{ c.title }}</span>
-          </div>
-        {% endfor %}
+        {% for c in chores if c.assignee_id is none %}{{ chore_card(c) }}{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="deleteModalLabel">delete chore</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0">Delete <strong id="deleteChoreTitle"></strong>? This can't be undone.</p>
+          <div id="deleteStatus" class="small mt-2" aria-live="polite"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="confirmDelete">Delete</button>
+        </div>
       </div>
     </div>
   </div>

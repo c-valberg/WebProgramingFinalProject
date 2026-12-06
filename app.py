@@ -77,6 +77,12 @@ def login_required(view):
     return wrapped
 
 
+def can_change(chore):
+    """Who can rename or delete a chore: admins any chore, members only their own or unassigned ones
+    (the same chores they're allowed to pick up on the board)."""
+    return session["role"] == "admin" or chore.assignee_id in (None, session["user_id"])
+
+
 # ---------- Routes ----------
 @app.route("/")
 def index():
@@ -142,7 +148,8 @@ def mychores():
 @app.patch("/api/chores/<int:chore_id>")
 @login_required
 def move_chore(chore_id):
-    """Updates a chore. Send {"assignee_id": ...} to move it and/or {"done": true/false} to check it off."""
+    """Updates a chore. Send {"assignee_id": ...} to move it, {"done": true/false} to check it off,
+    and/or {"title": "..."} to rename it."""
     data = request.get_json(silent=True) or {}
     chore = db.session.get(Chore, chore_id)
     if chore is None:
@@ -150,6 +157,14 @@ def move_chore(chore_id):
 
     me = session["user_id"]
     is_admin = session["role"] == "admin"
+
+    if "title" in data:  # checked before any move, so it's about who has the chore now
+        title = data["title"].strip() if isinstance(data["title"], str) else ""
+        if not 1 <= len(title) <= 100:
+            return jsonify(ok=False, error="title must be 1 to 100 characters"), 400
+        if not can_change(chore):
+            return jsonify(ok=False, error="Not allowed"), 403
+        chore.title = title
 
     if "assignee_id" in data:
         target = data["assignee_id"]  # an int user id, or None for Unassigned
@@ -188,8 +203,22 @@ def move_chore(chore_id):
             preference = saved_preference.dislike
 
     db.session.commit()
-    return jsonify(ok=True, preference=preference,
+    return jsonify(ok=True, preference=preference, title=chore.title,
                 original_assignee_id=chore.original_assignee_id)
+
+
+@app.delete("/api/chores/<int:chore_id>")
+@login_required
+def delete_chore(chore_id):
+    chore = db.session.get(Chore, chore_id)
+    if chore is None:
+        return jsonify(ok=False, error="Chore not found"), 404
+    if not can_change(chore):
+        return jsonify(ok=False, error="Not allowed"), 403
+    Preference.query.filter_by(chore_id=chore.id).delete()  # its ratings go with it
+    db.session.delete(chore)
+    db.session.commit()
+    return jsonify(ok=True)
 
 
 @app.patch("/api/chores/<int:chore_id>/preference")
