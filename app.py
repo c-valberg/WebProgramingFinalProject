@@ -6,11 +6,15 @@ from flask_wtf import FlaskForm
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import generate_password_hash, check_password_hash
 from wtforms import StringField, PasswordField, SubmitField, SelectField
-from wtforms.validators import DataRequired, Length
+from wtforms.validators import DataRequired, Length, Regexp
 
 
 APP_NAME = "Your Turn, Buddy"  # change this once and it updates everywhere
 DEFAULT_DISLIKE = 3  # an unrated chore counts as a 3 ("meh") toward workload; ts/common.ts uses the same
+# Sticky note colors people can pick from. The first six are what the board used before colors could be
+# picked (user id % 6), so anyone who hasn't chosen keeps the color they had.
+NOTE_COLORS = ["#2f6fdd", "#8e44ad", "#17a2b8", "#d63384", "#4338ca", "#6c757d",
+               "#ffd43b", "#8ce99a", "#ffa94d", "#99e9f2"]
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "change-me"  # move to an environment variable later
@@ -27,6 +31,11 @@ class User(db.Model):
     username = db.Column(db.String(20), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
     role = db.Column(db.String(10), nullable=False, default="member")  # "admin" or "member"
+    color = db.Column(db.String(7), nullable=True)  # sticky note color, one of NOTE_COLORS
+
+    @property
+    def note_color(self):
+        return self.color or NOTE_COLORS[self.id % 6]
 
 #Each chore has a title, done status, and an assignee (user).
 #I wonder if in order to make it so that members can't assign chores to other members I should add a check in the route that adds chores to make sure that the assignee is not a member if the user adding the chore is a member.
@@ -61,6 +70,16 @@ class ChoreForm(FlaskForm):
     submit = SubmitField("Add chore")
 
 
+class UserForm(FlaskForm):
+    username = StringField("Name", validators=[
+        DataRequired(), Length(min=2, max=20),
+        Regexp(r"^[A-Za-z0-9_]+$", message="Names can only use letters, numbers and _.")])
+    password = PasswordField("Password", validators=[
+        DataRequired(), Length(min=6, message="Passwords need at least 6 characters.")])
+    role = SelectField("Role", choices=[("member", "Member"), ("admin", "Admin")], default="member")
+    submit = SubmitField("Add buddy")
+
+
 # ---------- Helpers ----------
 @app.context_processor
 def inject_globals():
@@ -74,6 +93,10 @@ def login_required(view):
         if "user_id" not in session:
             flash("Please log in to see your chores.", "warning")
             return redirect(url_for("login"))
+        if db.session.get(User, session["user_id"]) is None:  # an admin removed them
+            session.clear()
+            flash("Your account was removed. Ask an admin if that's a mistake.", "warning")
+            return redirect(url_for("login"))
         return view(*args, **kwargs)
     return wrapped
 
@@ -82,6 +105,12 @@ def can_change(chore):
     """Who can rename or delete a chore: admins any chore, members only their own or unassigned ones
     (the same chores they're allowed to pick up on the board)."""
     return session["role"] == "admin" or chore.assignee_id in (None, session["user_id"])
+
+
+def unused_color():
+    """The first sticky note color nobody has yet (or the first one, if they're all taken)."""
+    taken = {u.note_color for u in User.query.all()}
+    return next((c for c in NOTE_COLORS if c not in taken), NOTE_COLORS[0])
 
 
 # ---------- Routes ----------
@@ -132,7 +161,83 @@ def chores():
     preferences = {c.id: saved[(c.assignee_id, c.id)] for c in all_chores if (c.assignee_id, c.id) in saved}
     return render_template("chores.html", form=form,
                            users=User.query.all(), chores=all_chores,
-                           preferences=preferences)
+                           preferences=preferences, note_colors=NOTE_COLORS)
+
+
+# ---------- Manage buddies (admin only) ----------
+@app.route("/manage-buddies")
+@login_required
+def manage_users():
+    if session["role"] != "admin":
+        abort(403)
+    open_chores = dict(db.session.query(Chore.assignee_id, db.func.count(Chore.id))
+                       .filter(Chore.done.is_(False)).group_by(Chore.assignee_id).all())
+    return render_template("manage_users.html", form=UserForm(prefix="person"),
+                           users=User.query.order_by(User.id).all(), open_chores=open_chores)
+
+
+@app.post("/users")
+@login_required
+def add_user():
+    """Adds someone to the household. They get their own column on the board."""
+    if session["role"] != "admin":
+        abort(403)
+    form = UserForm(prefix="person")
+    if not form.validate_on_submit():
+        for errors in form.errors.values():
+            flash(errors[0], "danger")
+        return redirect(url_for("manage_users"))
+    name = form.username.data
+    if User.query.filter(db.func.lower(User.username) == name.lower()).first():
+        flash(f"There's already someone called {name}.", "danger")
+        return redirect(url_for("manage_users"))
+    db.session.add(User(username=name, password_hash=generate_password_hash(form.password.data),
+                        role=form.role.data, color=unused_color()))
+    db.session.commit()
+    flash(f"Added {name}. They can log in with the password you just set.", "success")
+    return redirect(url_for("manage_users"))
+
+
+@app.post("/users/<int:user_id>/delete")
+@login_required
+def remove_user(user_id):
+    """Removes someone. Their chores go back to Unassigned (nothing is deleted) and their ratings go away."""
+    if session["role"] != "admin":
+        abort(403)
+    user = db.session.get(User, user_id)
+    if user is None:
+        abort(404)
+    if user.id == session["user_id"]:  # also means there's always at least one admin left
+        flash("You can't remove yourself.", "danger")
+        return redirect(url_for("manage_users"))
+
+    name = user.username
+    open_count = Chore.query.filter_by(assignee_id=user.id, done=False).count()
+    Chore.query.filter_by(assignee_id=user.id).update({"assignee_id": None})
+    Chore.query.filter_by(original_assignee_id=user.id).update({"original_assignee_id": None})
+    Preference.query.filter_by(user_id=user.id).delete()
+    db.session.delete(user)
+    db.session.commit()
+    moved = f" Their {open_count} open chore{'s' if open_count != 1 else ''} went back to Unassigned." if open_count else ""
+    flash(f"Removed {name}.{moved}", "success")
+    return redirect(url_for("manage_users"))
+
+
+@app.patch("/api/users/<int:user_id>")
+@login_required
+def update_user(user_id):
+    """Changes someone's sticky note color: your own, or anyone's if you're an admin."""
+    data = request.get_json(silent=True) or {}
+    user = db.session.get(User, user_id)
+    if user is None:
+        return jsonify(ok=False, error="No such user"), 404
+    if session["role"] != "admin" and user_id != session["user_id"]:
+        return jsonify(ok=False, error="Not allowed"), 403
+    if data.get("color") not in NOTE_COLORS:
+        return jsonify(ok=False, error="color must be one of the note colors"), 400
+    user.color = data["color"]
+    db.session.commit()
+    return jsonify(ok=True, color=user.color)
 
 
 @app.route("/mychores")
@@ -289,19 +394,23 @@ DEMO_USERS = [
 ]
 UNASSIGNED_CHORES = ["Wash the dishes", "Vacuum the living room", "Do the laundry", "Take out the trash"]
 
-def add_original_assignee_column():
-    """create_all() won't alter an existing table, so add the new column to an old site.db by hand (SQLite)."""
+def add_missing_columns():
+    """create_all() won't alter an existing table, so add newer columns to an old site.db by hand (SQLite)."""
     columns = [row[1] for row in db.session.execute(db.text("PRAGMA table_info(chore)"))]
     if "original_assignee_id" not in columns:
         db.session.execute(db.text(
             "ALTER TABLE chore ADD COLUMN original_assignee_id INTEGER REFERENCES user(id)"))
         db.session.execute(db.text("UPDATE chore SET original_assignee_id = assignee_id"))
         db.session.commit()
+    user_columns = [row[1] for row in db.session.execute(db.text("PRAGMA table_info(user)"))]
+    if "color" not in user_columns:
+        db.session.execute(db.text("ALTER TABLE user ADD COLUMN color VARCHAR(7)"))
+        db.session.commit()
 
 def seed_database():
     """Creates tables and adds any missing demo users, so new ones also show up in an existing site.db."""
     db.create_all()
-    add_original_assignee_column() 
+    add_missing_columns()
     first_run = User.query.first() is None
     for username, password, role, chores in DEMO_USERS:
         if User.query.filter_by(username=username).first():

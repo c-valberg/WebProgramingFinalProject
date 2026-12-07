@@ -5,6 +5,7 @@
 {% macro chore_card(c) %}
   <div class="chore"
        data-id="{{ c.id }}" data-original="{{ c.original_assignee_id or '' }}" data-dislike="{{ preferences.get(c.id, '') }}">
+    <input type="checkbox" class="form-check-input chore-done" title="Mark done" aria-label="Mark {{ c.title }} done">
     <span class="chore-title">{{ c.title }}</span>
     <span class="chore-preference" aria-hidden="true"></span>
     <span class="chore-actions">
@@ -43,17 +44,31 @@
        data-admin="{{ 'true' if session['role'] == 'admin' else 'false' }}">
 
     {% for u in users %}
-    <div class="col-md-4">
-      <h2 class="h5">{{ u.username }}</h2>
+    <div class="col-md-4 board-column">
+      <h2 class="h5 board-name">
+        {{ u.username }}
+        {% if session['role'] == 'admin' or u.id == session['user_id'] %}
+        <button type="button" class="color-toggle" style="--swatch: {{ u.note_color }}" aria-expanded="false"
+                aria-label="Change {{ u.username }}'s note color" title="Change note color"></button>
+        {% endif %}
+      </h2>
+      {% if session['role'] == 'admin' or u.id == session['user_id'] %}
+      <div class="color-picker" data-user-id="{{ u.id }}" hidden>
+        {% for color in note_colors %}
+        <button type="button" class="color-swatch" data-color="{{ color }}" style="--swatch: {{ color }}"
+                aria-label="Note color {{ loop.index }}" aria-pressed="{{ 'true' if color == u.note_color else 'false' }}"></button>
+        {% endfor %}
+      </div>
+      {% endif %}
       <p class="workload" title="Each chore counts as {{ u.username }}'s dislike rating for it (3 if not rated)"></p>
-      <div class="chore-list" data-user-id="{{ u.id }}" style="--owner-color: var(--owner-{{ u.id % 6 }})"
-           data-color="{{ u.id % 6 }}" data-initials="{{ u.username[:2]|upper }}" data-name="{{ u.username }}">
+      <div class="chore-list" data-user-id="{{ u.id }}" style="--owner-color: {{ u.note_color }}"
+           data-color="{{ u.note_color }}" data-initials="{{ u.username[:2]|upper }}" data-name="{{ u.username }}">
         {% for c in chores if c.assignee_id == u.id %}{{ chore_card(c) }}{% endfor %}
       </div>
     </div>
     {% endfor %}
 
-    <div class="col-md-4">
+    <div class="col-md-4 board-column">
       <h2 class="h5">Unassigned</h2>
       <p class="workload"></p>
       <div class="chore-list" data-user-id="" data-color="none" data-initials="" data-name="Unassigned"
