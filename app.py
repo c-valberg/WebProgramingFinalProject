@@ -113,7 +113,8 @@ def logout():
 @login_required
 def chores():
     form = ChoreForm()
-    form.assignee.choices = [(0, "Unassigned")] + [(u.id, u.username) for u in User.query.all()]
+    assignees = User.query.all() if session["role"] == "admin" else User.query.filter_by(id=session["user_id"]).all()
+    form.assignee.choices = [(0, "Unassigned")] + [(u.id, u.username) for u in assignees]
     if form.validate_on_submit():
         assignee_id = form.assignee.data or None  # 0 -> None (unassigned)
         if session["role"] != "admin" and assignee_id not in (None, session["user_id"]):
@@ -124,7 +125,7 @@ def chores():
         db.session.commit()
         flash("Chore added!", "success")
         return redirect(url_for("chores"))
-    all_chores = Chore.query.all()
+    all_chores = Chore.query.filter_by(done=False).all()
     saved = {(p.user_id, p.chore_id): p.dislike for p in Preference.query.all()}
     # a chore's color is its current assignee's rating; unassigned chores never match
     preferences = {c.id: saved[(c.assignee_id, c.id)] for c in all_chores if (c.assignee_id, c.id) in saved}
