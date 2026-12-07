@@ -231,3 +231,30 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
 .chore.read-only .chore-actions, .chore.editing .chore-actions { display: none; }
 .chore.editing, .chore.editing:hover { filter: none; color: var(--ink); cursor: text; }
 .chore-edit { flex: 1; padding: .1rem .35rem; font-size: 1.1rem; font-weight: 600; letter-spacing: -.04em; }
+
+/* workload under each name: "3 chores · 9 pts", with a bar sized against whoever has the most points */
+.workload { display: flex; align-items: center; gap: .6rem; min-height: 1.1rem; margin: -.35rem 0 .75rem; font-size: .75rem; font-weight: 600; }
+.workload-bar { position: relative; flex: 1; height: 6px; background: rgba(17, 17, 17, .12); }
+.workload-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--share, 0%); background: var(--ink); transition: width .3s; }
+.auto-assign { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+
+/* ---------- phones and tablets ---------- */
+.col-done { width: 4rem; }
+.col-preference { width: 10rem; }
+.touch-hint { display: none; }
+
+/* touch screens: no hover, so show edit/delete fully and give fingers a bigger target */
+@media (pointer: coarse) {
+  .touch-hint { display: block; }
+  .chore-actions { opacity: 1; gap: .25rem; }
+  .chore-action { padding: .6rem .45rem; }
+}
+
+@media (max-width: 575.98px) {
+  .swiss-meta { flex-wrap: wrap; gap: .25rem 1rem; }
+  .col-done { width: 3rem; }
+  .col-preference { width: auto; }
+  .chore-list { min-height: 80px; }
+  .chore { gap: .5rem; padding: .75rem .5rem; }
+  .preference-value { white-space: nowrap; }
+}

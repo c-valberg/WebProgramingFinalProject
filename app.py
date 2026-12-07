@@ -1,6 +1,6 @@
 from functools import wraps
 
-from flask import Flask, render_template, session, redirect, url_for, flash, request, jsonify
+from flask import Flask, render_template, session, redirect, url_for, flash, request, jsonify, abort
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf import FlaskForm
 from flask_wtf.csrf import CSRFProtect
@@ -10,6 +10,7 @@ from wtforms.validators import DataRequired, Length
 
 
 APP_NAME = "Your Turn, Buddy"  # change this once and it updates everywhere
+DEFAULT_DISLIKE = 3  # an unrated chore counts as a 3 ("meh") toward workload; ts/common.ts uses the same
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "change-me"  # move to an environment variable later
@@ -139,11 +140,53 @@ def chores():
 def mychores():
     mine = (Chore.query.filter_by(assignee_id=session["user_id"])
             .order_by(Chore.done, Chore.id).all())  # unfinished first
+    unassigned = Chore.query.filter_by(assignee_id=None, done=False).order_by(Chore.id).all()
     preferences = {
         preference.chore_id: preference.dislike
         for preference in Preference.query.filter_by(user_id=session["user_id"]).all()
     }
-    return render_template("mychores.html", chores=mine, preferences=preferences)
+    return render_template("mychores.html", chores=mine, unassigned=unassigned, preferences=preferences)
+
+
+@app.post("/chores/auto-assign")
+@login_required
+def auto_assign():
+    """Admin only: hands out every open unassigned chore, one at a time, to whoever ends up with the
+    fewest points. A chore is worth the person's dislike rating for it (3 if they haven't rated it),
+    and nobody gets a chore they rated 5 unless everyone did."""
+    if session["role"] != "admin":
+        abort(403)
+    users = User.query.order_by(User.id).all()
+    ratings = {(p.user_id, p.chore_id): p.dislike for p in Preference.query.all()}
+    rating = lambda user_id, chore_id: ratings.get((user_id, chore_id), DEFAULT_DISLIKE)
+
+    open_chores = Chore.query.filter_by(done=False).order_by(Chore.id).all()
+    points = {u.id: 0 for u in users}
+    for chore in open_chores:
+        if chore.assignee_id in points:
+            points[chore.assignee_id] += rating(chore.assignee_id, chore.id)
+
+    # Place the most-disliked chores first, while there's still the most room to put them somewhere fair.
+    unassigned = [c for c in open_chores if c.assignee_id is None]
+    unassigned.sort(key=lambda c: -sum(rating(u.id, c.id) for u in users))
+    handed_out = []
+    for chore in unassigned:
+        pick = min(users, key=lambda u: (rating(u.id, chore.id) >= 5,                # avoid "hate it"
+                                         points[u.id] + rating(u.id, chore.id),     # lightest load after
+                                         u.id))                                      # stable tie-break
+        chore.assignee_id = pick.id
+        if chore.original_assignee_id is None:
+            chore.original_assignee_id = pick.id
+        points[pick.id] += rating(pick.id, chore.id)
+        handed_out.append(f"{chore.title} → {pick.username}")
+    db.session.commit()
+
+    if handed_out:
+        flash(f"Auto-assigned {len(handed_out)} chore{'s' if len(handed_out) != 1 else ''}: "
+              + ", ".join(handed_out), "success")
+    else:
+        flash("There were no unassigned chores to hand out.", "info")
+    return redirect(url_for("chores"))
 
 
 @app.patch("/api/chores/<int:chore_id>")
@@ -226,7 +269,8 @@ def update_preference(chore_id):
     chore = db.session.get(Chore, chore_id)
     if chore is None:
         return jsonify(ok=False, error="Chore not found"), 404
-    if chore.assignee_id != session["user_id"]:
+    # Rate your own chores, or unassigned ones so auto-assign knows what you'd rather skip.
+    if chore.assignee_id not in (None, session["user_id"]):
         return jsonify(ok=False, error="Not allowed"), 403
     preference = (Preference.query.filter_by(user_id=session["user_id"], chore_id=chore_id).first()
                   or Preference(user_id=session["user_id"], chore_id=chore_id))
