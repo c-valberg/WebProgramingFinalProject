@@ -3,25 +3,17 @@ const me = board.dataset.me;
 const isAdmin = board.dataset.admin === "true";
 const csrf = document.querySelector('meta[name="csrf-token"]').content;
 
-// Who can pick a chore up? Admins: anything. Members: only from Unassigned or their own list.
-const canPick = (listEl) => isAdmin || listEl.dataset.userId === "" || listEl.dataset.userId === me;
-
-// Where can it be dropped? Admins: anywhere. Members: their own list or the chore's
-// original owner's list, never Unassigned. The server enforces the same rules.
-const canDrop = (listEl, item) => {
-  if (isAdmin) return true;
-  const target = listEl.dataset.userId;
-  if (target === "") return false;
-  return target === me || target === item.dataset.original;
-};
+// Members can move chores only into their own list; admins can move them anywhere.
+const canDrop = (listEl) => isAdmin || listEl.dataset.userId === me;
+const canManage = (listEl) => isAdmin || listEl.dataset.userId === "" || listEl.dataset.userId === me;
 
 // Badge = it's away from its original owner.
 function refreshOwner(item) {
   const list = item.closest(".chore-list");
 
-  const locked = !canPick(list);
-  item.classList.toggle("locked", locked);
-  item.title = locked ? `${list.dataset.name}'s chore. Only they or an admin can move it.` : "";
+  const manageable = canManage(list);
+  item.classList.toggle("read-only", !manageable);
+  item.title = manageable ? "" : `${list.dataset.name}'s chore. Move it to your list to take it.`;
 
   item.querySelector(".chore-origin")?.remove();
   const originalId = item.dataset.original;
@@ -48,18 +40,18 @@ document.querySelectorAll(".chore-list").forEach((list) => {
   new Sortable(list, {
     group: {
       name: "chores",
-      pull: (to, from) => canPick(from.el),
-      put: (to, from, dragEl) => canDrop(to.el, dragEl),
+      pull: true,
+      put: (to) => canDrop(to.el),
     },
-    // locked chores, chores being renamed, and the edit/delete buttons don't start a drag
-    filter: ".locked, .editing, .chore-action",
+    // Chores being renamed and the edit/delete buttons don't start a drag.
+    filter: ".editing, .chore-action",
     preventOnFilter: false,                 // so clicks and typing still work on those
-    onFilter: (evt) => { if (evt.item.classList.contains("locked")) shake(evt.item); },
     animation: 150,
+    onMove: (evt) => isAdmin || evt.from !== evt.to || evt.from.dataset.userId === me,
     onStart: (evt) => {
       // dim every list this chore can't be dropped into
       document.querySelectorAll(".chore-list").forEach((l) => {
-        if (l !== evt.from && !canDrop(l, evt.item)) l.classList.add("no-drop");
+        if (l !== evt.from && !canDrop(l)) l.classList.add("no-drop");
       });
     },
     onEnd: async (evt) => {
@@ -87,7 +79,7 @@ document.querySelectorAll(".chore-list").forEach((list) => {
 });
 
 // ---------- Edit and delete ----------
-// The buttons only show on chores you could also drag (CSS hides them on .locked). The server re-checks.
+// The server re-checks edit and delete permissions.
 const deleteModalEl = document.getElementById("deleteModal");
 const deleteModal = new bootstrap.Modal(deleteModalEl);
 const deleteStatus = document.getElementById("deleteStatus");

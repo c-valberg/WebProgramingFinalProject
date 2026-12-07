@@ -211,9 +211,7 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
 .preference-face.preference-emoji-4 { color: var(--dislike-4); }
 .preference-face.preference-emoji-5 { color: var(--dislike-5); }
 
-/* locked chores, drop targets, wobble */
-.chore.locked { cursor: not-allowed; }
-.chore.locked:hover { filter: none; }
+/* drop targets, wobble */
 .chore-list.no-drop { opacity: .3; }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
@@ -223,13 +221,13 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
   80% { transform: translateX(4px); }
 }
 .chore.shake { animation: shake .35s; }
-/* edit / delete on each chore; hidden wherever the chore is locked */
+/* edit / delete on each chore; hidden when it belongs to another member */
 .chore-actions { display: flex; gap: .6rem; flex-shrink: 0; opacity: .6; }
 .chore:hover .chore-actions, .chore-actions:focus-within { opacity: 1; }
 .chore-action {
   border: 0; background: none; padding: 0; color: inherit; cursor: pointer;
   font-size: .75rem; font-weight: 600; text-decoration: underline; text-underline-offset: .15em;
 }
-.chore.locked .chore-actions, .chore.editing .chore-actions { display: none; }
+.chore.read-only .chore-actions, .chore.editing .chore-actions { display: none; }
 .chore.editing, .chore.editing:hover { filter: none; color: var(--ink); cursor: text; }
 .chore-edit { flex: 1; padding: .1rem .35rem; font-size: 1.1rem; font-weight: 600; letter-spacing: -.04em; }

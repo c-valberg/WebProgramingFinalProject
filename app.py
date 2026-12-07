@@ -171,15 +171,8 @@ def move_chore(chore_id):
         target = data["assignee_id"]  # an int user id, or None for Unassigned
         if target is not None and (isinstance(target, bool) or not isinstance(target, int)):
             return jsonify(ok=False, error="assignee_id must be a user id or null"), 400
-        # Members can't take a chore out of someone else's list.
-        if not is_admin and chore.assignee_id not in (None, me):
-            return jsonify(ok=False, error="Not allowed"), 403
-        # Members can take a chore for themselves or send it back to its original
-        # assignee. Everything else, including unassigning, is admin-only.
-        allowed_targets = {me}
-        if chore.original_assignee_id is not None:
-            allowed_targets.add(chore.original_assignee_id)
-        if not is_admin and target not in allowed_targets:
+        # Members may only assign chores to themselves; only admins can unassign or reassign elsewhere.
+        if not is_admin and target != me:
             return jsonify(ok=False, error="Not allowed"), 403
         if target is not None and db.session.get(User, target) is None:
             return jsonify(ok=False, error="No such user"), 400
