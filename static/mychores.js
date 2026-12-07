@@ -2,6 +2,7 @@ const csrf = document.querySelector('meta[name="csrf-token"]').content;
 const preferenceModal = document.getElementById("preferenceModal");
 const dislikeRange = document.getElementById("dislikeRange");
 const dislikeValue = document.getElementById("dislikeValue");
+const preferenceFace = document.getElementById("preferenceFace");
 const preferenceStatus = document.getElementById("preferenceStatus");
 let selectedChoreId = null;
 
@@ -9,6 +10,7 @@ function updatePreferenceColor() {
   const value = Number(dislikeRange.value);
   dislikeValue.textContent = `${value} / 5`;
   dislikeRange.style.setProperty("--preference-color", `var(--dislike-${value})`);
+  preferenceFace.className = `preference-emoji preference-face preference-emoji-${value}`;
   preferenceStatus.textContent = "";
 }
 
@@ -49,7 +51,8 @@ document.getElementById("savePreference").addEventListener("click", async () => 
   const title = row.querySelector(".chore-preference-button");
   const pill = row.cells[2].querySelector("button");
   pill.className = `preference-value preference-color-${dislike}`;
-  pill.textContent = `${dislike} / 5`;
+  pill.querySelector(".preference-rating").textContent = `${dislike} / 5`;
+  pill.querySelector(".preference-emoji").className = `preference-emoji preference-emoji-${dislike}`;
   pill.dataset.dislike = dislike;
   pill.setAttribute("aria-label", `Change preference for ${title.dataset.choreTitle}`);
   title.dataset.dislike = dislike;

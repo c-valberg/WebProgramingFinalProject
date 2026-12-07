@@ -127,7 +127,7 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
 .modal-content { background: var(--paper); border: 1px solid var(--ink); border-radius: 0; }
 
 /* chore board: keep the dislike colors, lose the rounded "app" look */
-.chore-origin, .preference-value { border-radius: 0; }
+.chore-origin { border-radius: 0; }
 
 #board h2 { font-size: 1.25rem; margin-bottom: .75rem; }
 
@@ -191,6 +191,25 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
 .chore[data-dislike="5"] .chore-preference::before { content: "\1F620\FE0E"; color: var(--dislike-5); }
 
 .preference-color-3 { color: #212529; }   /* dark text on the yellow pill */
+.preference-emoji {
+  display: inline-block;
+  margin-left: .3rem;
+  font-family: "Segoe UI Symbol", "Segoe UI Emoji", sans-serif;
+  font-size: 1.1em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+}
+.preference-emoji-1::before { content: "\263A\FE0E"; }
+.preference-emoji-2::before { content: "\1F642\FE0E"; }
+.preference-emoji-3::before { content: "\1F610\FE0E"; }
+.preference-emoji-4::before { content: "\2639\FE0E"; }
+.preference-emoji-5::before { content: "\1F620\FE0E"; }
+.preference-face.preference-emoji-1 { color: var(--dislike-1); }
+.preference-face.preference-emoji-2 { color: var(--dislike-2); }
+.preference-face.preference-emoji-3 { color: var(--dislike-3); }
+.preference-face.preference-emoji-4 { color: var(--dislike-4); }
+.preference-face.preference-emoji-5 { color: var(--dislike-5); }
 
 /* locked chores, drop targets, wobble */
 .chore.locked { cursor: not-allowed; }

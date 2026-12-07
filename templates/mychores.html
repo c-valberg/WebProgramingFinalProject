@@ -36,7 +36,7 @@
                       type="button" data-bs-toggle="modal" data-bs-target="#preferenceModal"
                       data-chore-id="{{ chore.id }}" data-chore-title="{{ chore.title }}"
                       data-dislike="{{ dislike }}" aria-label="Rate dislike for {{ chore.title }}">
-                {{ dislike }} / 5
+                <span class="preference-rating">{{ dislike }} / 5</span><span class="preference-emoji preference-emoji-{{ dislike }}" aria-hidden="true"></span>
               </button>
             {% else %}
               <button class="btn btn-link btn-sm preference-open" type="button"
@@ -61,7 +61,7 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <p>How much do you dislike <strong id="preferenceChoreTitle"></strong>?</p>
+          <p>How much do you dislike <strong id="preferenceChoreTitle"></strong>? <span id="preferenceFace" class="preference-emoji preference-face" aria-hidden="true"></span></p>
           <input type="range" class="form-range preference-slider" min="1" max="5" step="1"
                  value="3" id="dislikeRange">
           <div class="d-flex justify-content-between small text-muted">
