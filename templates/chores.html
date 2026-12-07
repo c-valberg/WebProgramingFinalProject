@@ -23,6 +23,12 @@
   </form>
   {% if session['role'] != 'admin' %}
   <p class="swiss-meta mb-3"><span>move any chore to your list to take it</span><span>new chores can be left unassigned</span></p>
+  {% else %}
+  <form method="POST" action="{{ url_for('auto_assign') }}" class="auto-assign mb-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-secondary">auto-assign unassigned chores</button>
+    <span class="swiss-meta">each goes to whoever has the fewest points, skipping anyone who rated it 5 (hate it)</span>
+  </form>
   {% endif %}
   <svg class="sticky-defs" width="0" height="0" aria-hidden="true" focusable="false">
     <defs>
@@ -31,6 +37,7 @@
       </clipPath>
     </defs>
   </svg>
+  <p class="swiss-meta touch-hint mb-3">press and hold a chore to drag it</p>
   <div id="board" class="row g-3"
        data-me="{{ session['user_id'] }}"
        data-admin="{{ 'true' if session['role'] == 'admin' else 'false' }}">
@@ -38,6 +45,7 @@
     {% for u in users %}
     <div class="col-md-4">
       <h2 class="h5">{{ u.username }}</h2>
+      <p class="workload" title="Each chore counts as {{ u.username }}'s dislike rating for it (3 if not rated)"></p>
       <div class="chore-list" data-user-id="{{ u.id }}" style="--owner-color: var(--owner-{{ u.id % 6 }})"
            data-color="{{ u.id % 6 }}" data-initials="{{ u.username[:2]|upper }}" data-name="{{ u.username }}">
         {% for c in chores if c.assignee_id == u.id %}{{ chore_card(c) }}{% endfor %}
@@ -47,6 +55,7 @@
 
     <div class="col-md-4">
       <h2 class="h5">Unassigned</h2>
+      <p class="workload"></p>
       <div class="chore-list" data-user-id="" data-color="none" data-initials="" data-name="Unassigned"
            style="--owner-color: var(--owner-none)">
         {% for c in chores if c.assignee_id is none %}{{ chore_card(c) }}{% endfor %}
@@ -77,5 +86,5 @@
 
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js"></script>
-<script src="{{ url_for('static', filename='chores.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/chores.js') }}"></script>
 {% endblock %}

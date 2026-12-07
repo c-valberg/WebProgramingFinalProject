@@ -2,6 +2,24 @@
 {% block title %}My chores | {{ app_name }}{% endblock %}
 
 {% block content %}
+{% macro preference_cell(chore) %}
+  {% set dislike = preferences.get(chore.id) %}
+  <td class="preference-cell">
+    {% if dislike %}
+      <button class="preference-value preference-color-{{ dislike }} preference-open"
+              type="button" data-bs-toggle="modal" data-bs-target="#preferenceModal"
+              data-chore-id="{{ chore.id }}" data-chore-title="{{ chore.title }}"
+              data-dislike="{{ dislike }}" aria-label="Rate dislike for {{ chore.title }}">
+        <span class="preference-rating">{{ dislike }} / 5</span><span class="preference-emoji preference-emoji-{{ dislike }}" aria-hidden="true"></span>
+      </button>
+    {% else %}
+      <button class="btn btn-link btn-sm preference-open" type="button"
+              data-bs-toggle="modal" data-bs-target="#preferenceModal"
+              data-chore-id="{{ chore.id }}" data-chore-title="{{ chore.title }}"
+              data-dislike="3">Set preference</button>
+    {% endif %}
+  </td>
+{% endmacro %}
 <div class="container py-4">
   <h1 class="h3 mb-3">My chores</h1>
 
@@ -9,14 +27,14 @@
     <table class="table align-middle">
       <thead>
         <tr>
-          <th scope="col" style="width: 4rem">Done</th>
+          <th scope="col" class="col-done">Done</th>
           <th scope="col">Chore</th>
-          <th scope="col" style="width: 10rem">Preference</th>
+          <th scope="col" class="col-preference">Preference</th>
         </tr>
       </thead>
       <tbody>
         {% for chore in chores %}
-        <tr>
+        <tr data-chore-id="{{ chore.id }}">
           <td>
             <input class="form-check-input done-toggle" type="checkbox"
                    id="done-{{ chore.id }}" data-id="{{ chore.id }}" {{ 'checked' if chore.done }}>
@@ -29,28 +47,34 @@
               {{ chore.title }}
             </button>
           </td>
-          <td>
-            {% set dislike = preferences.get(chore.id) %}
-            {% if dislike %}
-              <button class="preference-value preference-color-{{ dislike }} preference-open"
-                      type="button" data-bs-toggle="modal" data-bs-target="#preferenceModal"
-                      data-chore-id="{{ chore.id }}" data-chore-title="{{ chore.title }}"
-                      data-dislike="{{ dislike }}" aria-label="Rate dislike for {{ chore.title }}">
-                <span class="preference-rating">{{ dislike }} / 5</span><span class="preference-emoji preference-emoji-{{ dislike }}" aria-hidden="true"></span>
-              </button>
-            {% else %}
-              <button class="btn btn-link btn-sm preference-open" type="button"
-                      data-bs-toggle="modal" data-bs-target="#preferenceModal"
-                      data-chore-id="{{ chore.id }}" data-chore-title="{{ chore.title }}"
-                      data-dislike="3">Set preference</button>
-            {% endif %}
-          </td>
+          {{ preference_cell(chore) }}
         </tr>
         {% endfor %}
       </tbody>
     </table>
   {% else %}
     <p>No chores assigned to you yet. Grab one from the <a href="{{ url_for('chores') }}">chore board</a>.</p>
+  {% endif %}
+
+  {% if unassigned %}
+    <h2 class="h4 mt-5 mb-2">rate unassigned chores</h2>
+    <p class="small text-muted mb-3">Auto-assign hands these out by workload and skips anyone who rated a chore 5 (hate it).</p>
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Chore</th>
+          <th scope="col" class="col-preference">Preference</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for chore in unassigned %}
+        <tr data-chore-id="{{ chore.id }}">
+          <td>{{ chore.title }}</td>
+          {{ preference_cell(chore) }}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   {% endif %}
 
   <div class="modal fade" id="preferenceModal" tabindex="-1" aria-labelledby="preferenceModalLabel" aria-hidden="true">
@@ -81,5 +105,5 @@
 </div>
 {% endblock %}
 {% block scripts %}
-  <script src="{{ url_for('static', filename='mychores.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/mychores.js') }}"></script>
 {% endblock %}
