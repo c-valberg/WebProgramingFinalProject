@@ -258,3 +258,27 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
   .chore { gap: .5rem; padding: .75rem .5rem; }
   .preference-value { white-space: nowrap; }
 }
+
+/* ---------- check off on the board ---------- */
+.chore-done { flex-shrink: 0; width: 1.15rem; height: 1.15rem; margin: 0; cursor: pointer; }
+.chore:not(.checkable) .chore-done { display: none; }
+.chore.completed { opacity: 0; transform: translateX(12px); transition: opacity .3s, transform .3s; }
+
+/* ---------- sticky note colors ---------- */
+.board-name { display: flex; align-items: center; gap: .5rem; }
+.color-toggle, .color-swatch { padding: 0; border: 1px solid var(--ink); border-radius: 0; background: var(--swatch); cursor: pointer; }
+.color-toggle { width: .9rem; height: .9rem; }
+.color-picker { display: flex; flex-wrap: wrap; gap: .4rem; margin: -.25rem 0 .75rem; }
+.color-picker[hidden] { display: none; }
+.color-swatch { width: 1.6rem; height: 1.6rem; }
+.color-swatch[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ---------- admin: manage people ---------- */
+.person-swatch { display: inline-block; width: .9rem; height: .9rem; margin-right: .5rem; border: 1px solid var(--ink); background: var(--swatch); vertical-align: -.1rem; }
+.people-table .col-remove { width: 1%; white-space: nowrap; text-align: right; }
+
+@media (pointer: coarse) {
+  .chore-done { width: 1.5rem; height: 1.5rem; }
+  .color-toggle { width: 1.5rem; height: 1.5rem; }
+  .color-swatch { width: 2.25rem; height: 2.25rem; }
+}

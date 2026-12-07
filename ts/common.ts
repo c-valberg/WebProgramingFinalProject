@@ -41,3 +41,8 @@ export interface PreferenceUpdate {
   ok: true;
   dislike: number;
 }
+
+export interface UserUpdate {
+  ok: true;
+  color: string;                      // the person's sticky note color, e.g. "#ffd43b"
+}

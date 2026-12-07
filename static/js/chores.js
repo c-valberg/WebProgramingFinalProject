@@ -9,6 +9,8 @@ const choresIn = (root) => [...root.querySelectorAll(".chore")];
 const canDrop = (list) => isAdmin || list.dataset.userId === me;
 // Members can rename or delete chores in their own list or in Unassigned. The server checks the same rule.
 const canManage = (list) => isAdmin || list.dataset.userId === "" || list.dataset.userId === me;
+// Members can check off chores in their own list; admins can check off any. The server checks the same rule.
+const canCheck = (list) => isAdmin || list.dataset.userId === me;
 // Badge = it's away from its original owner.
 function refreshOwner(item) {
     const list = item.closest(".chore-list");
@@ -16,6 +18,7 @@ function refreshOwner(item) {
         return;
     const manageable = canManage(list);
     item.classList.toggle("read-only", !manageable);
+    item.classList.toggle("checkable", canCheck(list));
     item.title = manageable ? "" : `${list.dataset.name}'s chore. Move it to your list to take it.`;
     item.querySelector(".chore-origin")?.remove();
     const originalId = item.dataset.original ?? "";
@@ -26,7 +29,7 @@ function refreshOwner(item) {
         return;
     const badge = document.createElement("span");
     badge.className = "chore-origin";
-    badge.style.setProperty("--origin-color", `var(--owner-${home.dataset.color})`);
+    badge.style.setProperty("--origin-color", home.dataset.color ?? "");
     badge.title = `Originally ${home.dataset.name}'s chore`;
     badge.textContent = `from ${home.dataset.initials}`;
     item.insertBefore(badge, item.querySelector(".chore-actions")); // keep edit/delete last
@@ -68,8 +71,8 @@ for (const list of allLists()) {
             pull: true,
             put: (to) => canDrop(to.el),
         },
-        // Chores being renamed and the edit/delete buttons don't start a drag.
-        filter: ".editing, .chore-action",
+        // Chores being renamed, the done checkbox and the edit/delete buttons don't start a drag.
+        filter: ".editing, .chore-action, .chore-done",
         preventOnFilter: false, // so clicks and typing still work on those
         // On phones, press and hold to drag; a quick swipe still scrolls the page.
         delay: 250,
@@ -186,4 +189,57 @@ $("#confirmDelete").addEventListener("click", async (evt) => {
 });
 deleteModalEl.addEventListener("hidden.bs.modal", () => {
     choreToDelete = null;
+});
+// ---------- Check off ----------
+// Ticking the box marks the chore done; it fades off the board (which only shows open chores).
+board.addEventListener("change", async (evt) => {
+    const box = evt.target;
+    const item = box.closest(".chore");
+    if (!box.classList.contains("chore-done") || !item)
+        return;
+    box.disabled = true;
+    const result = await api(`/api/chores/${item.dataset.id}`, "PATCH", { done: true });
+    if (!result) {
+        box.checked = false;
+        box.disabled = false;
+        shake(item);
+        return;
+    }
+    item.classList.add("completed");
+    setTimeout(() => {
+        item.remove();
+        refreshWorkload();
+    }, 350); // matches the fade in my_style.css
+});
+// ---------- Sticky note colors ----------
+// The square next to a name opens that person's palette (yours, or anyone's for admins).
+board.addEventListener("click", async (evt) => {
+    const target = evt.target;
+    const column = target.closest(".board-column");
+    if (!column)
+        return;
+    const toggle = target.closest(".color-toggle");
+    const picker = column.querySelector(".color-picker");
+    if (toggle && picker) {
+        picker.hidden = !picker.hidden;
+        toggle.setAttribute("aria-expanded", String(!picker.hidden));
+        return;
+    }
+    const swatch = target.closest(".color-swatch");
+    if (!swatch || !picker)
+        return;
+    const color = swatch.dataset.color ?? "";
+    const result = await api(`/api/users/${picker.dataset.userId}`, "PATCH", { color });
+    if (!result) {
+        shake(swatch);
+        return;
+    }
+    const list = $(".chore-list", column);
+    list.style.setProperty("--owner-color", result.color);
+    list.dataset.color = result.color;
+    column.querySelector(".color-toggle")?.style.setProperty("--swatch", result.color);
+    picker.querySelectorAll(".color-swatch").forEach((s) => s.setAttribute("aria-pressed", String(s === swatch)));
+    picker.hidden = true;
+    column.querySelector(".color-toggle")?.setAttribute("aria-expanded", "false");
+    document.querySelectorAll(".chore").forEach(refreshOwner); // "from XX" badges use the color too
 });
