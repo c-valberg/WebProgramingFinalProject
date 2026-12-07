@@ -1,4 +1,4 @@
-.chore-list { min-height: 120px; padding: .5rem; border: 2px dashed #ccc; border-radius: .5rem; }
+.chore-list { min-height: 120px; padding: .5rem; border-radius: .5rem; }
 :root {
   --owner-0: #2f6fdd;
   --owner-1: #8e44ad;
@@ -132,14 +132,23 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
 #board h2 { font-size: 1.25rem; margin-bottom: .75rem; }
 
 .chore-list {
+  position: relative;
   min-height: 120px;
-  padding: .75rem;
-  border: 2px solid var(--owner-color, var(--owner-none));
-  border-radius: .75rem;
+  padding: 1rem .75rem 1.5rem;
+  border-radius: .5rem;
+}
+.chore-list::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-color: var(--owner-color, var(--owner-none));
+  clip-path: url("#stickyClip");
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .25));
+  pointer-events: none;
 }
 
 .chore {
-  --dislike-color: var(--paper);
   position: relative;
   display: flex;
   align-items: center;
@@ -150,21 +159,36 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
   border-radius: .5rem;
   box-shadow: none;
   cursor: grab;
-  background-color: var(--dislike-color);
+  background-color: transparent;
+  z-index: 1;
 }
 .chore:last-child { margin-bottom: 0; }
-.chore:hover { filter: brightness(.95); }
 .sortable-ghost { opacity: .35; }
 
-.chore-title { flex: 1; font-size: 1.1rem; font-weight: 600; letter-spacing: -.04em; line-height: 1.05; }
+.chore-title {
+  flex: 1;
+  font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+.chore-preference { flex-shrink: 0; }
+.chore-preference::before {
+  display: inline-block;
+  font-family: "Segoe UI Symbol", "Segoe UI Emoji", sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+}
 .chore-origin { font-size: .7rem; font-weight: 600; letter-spacing: 0; }
 
 /* preference colors on board chores */
-.chore[data-dislike="1"] { --dislike-color: var(--dislike-1); }
-.chore[data-dislike="2"] { --dislike-color: var(--dislike-2); }
-.chore[data-dislike="3"] { --dislike-color: var(--dislike-3); }
-.chore[data-dislike="4"] { --dislike-color: var(--dislike-4); }
-.chore[data-dislike="5"] { --dislike-color: var(--dislike-5); }
+.chore[data-dislike="1"] .chore-preference::before { content: "\263A\FE0E"; color: var(--dislike-1); }
+.chore[data-dislike="2"] .chore-preference::before { content: "\1F642\FE0E"; color: var(--dislike-2); }
+.chore[data-dislike="3"] .chore-preference::before { content: "\1F610\FE0E"; color: var(--dislike-3); }
+.chore[data-dislike="4"] .chore-preference::before { content: "\2639\FE0E"; color: var(--dislike-4); }
+.chore[data-dislike="5"] .chore-preference::before { content: "\1F620\FE0E"; color: var(--dislike-5); }
 
 .preference-color-3 { color: #212529; }   /* dark text on the yellow pill */
 

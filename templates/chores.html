@@ -6,6 +6,7 @@
   <div class="chore"
        data-id="{{ c.id }}" data-original="{{ c.original_assignee_id or '' }}" data-dislike="{{ preferences.get(c.id, '') }}">
     <span class="chore-title">{{ c.title }}</span>
+    <span class="chore-preference" aria-hidden="true"></span>
     <span class="chore-actions">
       <button type="button" class="chore-action" data-action="edit">edit</button>
       <button type="button" class="chore-action" data-action="delete">delete</button>
@@ -23,6 +24,13 @@
   {% if session['role'] != 'admin' %}
   <p class="swiss-meta mb-3"><span>pick up unassigned chores, or hand yours back to their original owner</span><span>chores in other lists are locked</span></p>
   {% endif %}
+  <svg class="sticky-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id="stickyClip" clipPathUnits="objectBoundingBox">
+        <path d="M 0 0 Q 0 0.69, 0.03 0.96 Q 0.03 0.96, 1 0.96 Q 0.96 0.69, 0.96 0 Q 0.96 0, 0 0" />
+      </clipPath>
+    </defs>
+  </svg>
   <div id="board" class="row g-3"
        data-me="{{ session['user_id'] }}"
        data-admin="{{ 'true' if session['role'] == 'admin' else 'false' }}">
