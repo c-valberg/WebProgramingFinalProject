@@ -10,13 +10,15 @@ const choresIn = (root: ParentNode): HTMLElement[] => [...root.querySelectorAll<
 
 // Members can move chores only into their own list; admins can move them anywhere.
 const canDrop = (list: HTMLElement): boolean => isAdmin || list.dataset.userId === me;
+// Members can only pick chores up from their own list or Unassigned; admins can pick up any.
+const canPull = (list: HTMLElement): boolean =>
+  isAdmin || list.dataset.userId === "" || list.dataset.userId === me;
 // Members can rename or delete chores in their own list or in Unassigned. The server checks the same rule.
 const canManage = (list: HTMLElement): boolean =>
   isAdmin || list.dataset.userId === "" || list.dataset.userId === me;
 // Members can check off chores in their own list; admins can check off any. The server checks the same rule.
 const canCheck = (list: HTMLElement): boolean => isAdmin || list.dataset.userId === me;
 
-// Badge = it's away from its original owner.
 function refreshOwner(item: HTMLElement): void {
   const list = item.closest<HTMLElement>(".chore-list");
   if (!list) return;
@@ -24,19 +26,7 @@ function refreshOwner(item: HTMLElement): void {
   const manageable = canManage(list);
   item.classList.toggle("read-only", !manageable);
   item.classList.toggle("checkable", canCheck(list));
-  item.title = manageable ? "" : `${list.dataset.name}'s chore. Move it to your list to take it.`;
-
-  item.querySelector(".chore-origin")?.remove();
-  const originalId = item.dataset.original ?? "";
-  if (originalId === "" || originalId === list.dataset.userId) return;
-  const home = board.querySelector<HTMLElement>(`.chore-list[data-user-id="${originalId}"]`);
-  if (!home) return;
-  const badge = document.createElement("span");
-  badge.className = "chore-origin";
-  badge.style.setProperty("--origin-color", home.dataset.color ?? "");
-  badge.title = `Originally ${home.dataset.name}'s chore`;
-  badge.textContent = `from ${home.dataset.initials}`;
-  item.insertBefore(badge, item.querySelector(".chore-actions")); // keep edit/delete last
+  item.title = manageable ? "" : `${list.dataset.name}'s chore.`;
 }
 
 // ---------- Workload ----------
@@ -78,7 +68,7 @@ for (const list of allLists()) {
   new Sortable(list, {
     group: {
       name: "chores",
-      pull: true,
+      pull: (_to, from) => canPull(from.el),
       put: (to) => canDrop(to.el),
     },
     // Chores being renamed, the done checkbox and the edit/delete buttons don't start a drag.
@@ -88,7 +78,7 @@ for (const list of allLists()) {
     delay: 250,
     delayOnTouchOnly: true,
     animation: 150,
-    onMove: (evt) => isAdmin || evt.from !== evt.to || evt.from.dataset.userId === me,
+    onMove: (evt) => isAdmin || (canPull(evt.from) && (evt.from === evt.to || canDrop(evt.to))),
     onStart: (evt) => {
       // dim every list this chore can't be dropped into
       for (const other of allLists()) {
@@ -123,13 +113,14 @@ const deleteModalEl = $("#deleteModal");
 const deleteModal = new bootstrap.Modal(deleteModalEl);
 const deleteStatus = $("#deleteStatus");
 let choreToDelete: HTMLElement | null = null;
+let deleteModalOpener: HTMLElement | null = null;
 
 board.addEventListener("click", (evt) => {
   const button = (evt.target as Element).closest<HTMLElement>(".chore-action");
   const item = button?.closest<HTMLElement>(".chore");
   if (!button || !item) return;
   if (button.dataset.action === "edit") startEdit(item);
-  else askDelete(item);
+  else askDelete(item, button);
 });
 
 // Rename in place: Enter or clicking away saves, Escape cancels
@@ -172,8 +163,9 @@ function startEdit(item: HTMLElement): void {
   input.addEventListener("blur", () => void finish(true));
 }
 
-function askDelete(item: HTMLElement): void {
+function askDelete(item: HTMLElement, button: HTMLElement): void {
   choreToDelete = item;
+  deleteModalOpener = button;
   $("#deleteChoreTitle").textContent = $(".chore-title", item).textContent?.trim() ?? "";
   deleteStatus.textContent = "";
   deleteModal.show();
@@ -197,6 +189,8 @@ $<HTMLButtonElement>("#confirmDelete").addEventListener("click", async (evt) => 
 
 deleteModalEl.addEventListener("hidden.bs.modal", () => {
   choreToDelete = null;
+  deleteModalOpener?.focus();
+  deleteModalOpener = null;
 });
 
 // ---------- Check off ----------

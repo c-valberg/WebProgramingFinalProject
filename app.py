@@ -223,6 +223,29 @@ def remove_user(user_id):
     return redirect(url_for("manage_users"))
 
 
+@app.post("/users/<int:user_id>/password")
+@login_required
+def reset_user_password(user_id):
+    """Lets an admin reset a user's password after re-entering their own password."""
+    if session["role"] != "admin":
+        abort(403)
+    admin = db.session.get(User, session["user_id"])
+    user = db.session.get(User, user_id)
+    if user is None:
+        abort(404)
+    current_password = request.form.get("current_password", "")
+    new_password = request.form.get("new_password", "")
+    if admin is None or not check_password_hash(admin.password_hash, current_password):
+        flash("Your password didn't match. The password was not changed.", "danger")
+    elif len(new_password) < 6:
+        flash("The new password must be at least 6 characters.", "danger")
+    else:
+        user.password_hash = generate_password_hash(new_password)
+        db.session.commit()
+        flash(f"Password reset for {user.username}.", "success")
+    return redirect(url_for("manage_users"))
+
+
 @app.patch("/api/users/<int:user_id>")
 @login_required
 def update_user(user_id):
@@ -322,12 +345,15 @@ def move_chore(chore_id):
         # Members may only assign chores to themselves; only admins can unassign or reassign elsewhere.
         if not is_admin and target != me:
             return jsonify(ok=False, error="Not allowed"), 403
+        # ...and they can only take a chore that is unassigned or already theirs, never another member's.
+        if not is_admin and chore.assignee_id not in (None, me):
+            return jsonify(ok=False, error="Not allowed"), 403
         if target is not None and db.session.get(User, target) is None:
             return jsonify(ok=False, error="No such user"), 400
         chore.assignee_id = target
         if chore.original_assignee_id is None and target is not None:
             chore.original_assignee_id = target  # first assignment becomes the "home"
-
+    
     if "done" in data:
         if not isinstance(data["done"], bool):
             return jsonify(ok=False, error="done must be true or false"), 400

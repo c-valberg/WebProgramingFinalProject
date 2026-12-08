@@ -21,3 +21,14 @@ It doesn't make sense to me that I can move chores from myself to unassigned
  It does however make sense to be able to move chores from another user to myself. 
  Ideally a chore would also track of the individual it was originally assigned to 
  and could always be moved back there.
+
+
+ 12/7/2026
+ ------------------Functionality------------------
+- make it so the admin can add people to the household
+------------------UI------------------
+- put the row seperations between each uncompleted chore like in all the other lists
+- use unrounded squares for unchecked list items 
+- try each choreboard list without the fake post-it note style
+- use the tsc example we did in class to make sure that passwords are practical
+- get rid of the comic sans

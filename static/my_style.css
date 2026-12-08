@@ -1,4 +1,14 @@
-.chore-list { min-height: 120px; padding: .5rem; border-radius: .5rem; }
+.chore-list {
+  position: relative;
+  min-height: 120px;                 /* keeps empty lists droppable */
+  padding: .5rem 1rem;
+  border: 5px solid var(--owner-color, var(--owner-none));
+  border-radius: 0;
+  background-color: transparent;     /* was #fff */
+}
+.chore-list.is-mine { border-color: var(--owner-color, var(--owner-none)); background-color: transparent; }
+
+
 :root {
   --owner-0: #2f6fdd;
   --owner-1: #8e44ad;
@@ -117,7 +127,7 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
 
 /* forms, alerts, table, modal */
 .form-control, .form-select { border-radius: 0; border-color: var(--ink); background-color: transparent; }
-.form-control:focus, .form-select:focus { background-color: transparent; border-color: var(--ink); box-shadow: 0 0 0 .2rem rgba(17,17,17,.3); }
+.form-control:focus, .form-select:focus { background-color: transparent; border-color: var(--ink)};
 .form-control::placeholder { color: var(--ink-soft); opacity: 1; }
 .form-check-input { border-color: var(--ink); border-radius: 0; background-color: transparent; }
 .form-check-input:checked { background-color: var(--ink); border-color: var(--ink); }
@@ -126,51 +136,29 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
 .table thead th { font-size: .75rem; font-weight: 600; }
 .modal-content { background: var(--paper); border: 1px solid var(--ink); border-radius: 0; }
 
+.form-check-input,
+.form-check-input[type="checkbox"] { border-color: var(--ink); border-radius: 0; background-color: transparent; }
+
 /* chore board: keep the dislike colors, lose the rounded "app" look */
 .chore-origin { border-radius: 0; }
 
-#board h2 { font-size: 1.25rem; margin-bottom: .75rem; }
-
 .chore-list {
   position: relative;
-  min-height: 120px;
-  padding: 1rem .75rem 1.5rem;
-  border-radius: .5rem;
-}
-.chore-list::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
+  min-height: 120px;                       /* keeps empty lists droppable */
+  padding: .5rem 1rem;
+  border-radius: 0;
   background-color: var(--owner-color, var(--owner-none));
-  clip-path: url("#stickyClip");
-  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .25));
-  pointer-events: none;
+  box-shadow: 0 6px 6px rgba(0, 0, 0, .25);
 }
 
-.chore {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: .75rem;
-  margin: 0 0 .5rem;
-  padding: .85rem .75rem;
-  border: 0;
-  border-radius: .5rem;
-  box-shadow: none;
-  cursor: grab;
-  background-color: transparent;
-  z-index: 1;
-}
-.chore:last-child { margin-bottom: 0; }
 .sortable-ghost { opacity: .35; }
 
 .chore-title {
   flex: 1;
-  font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  font-family: inherit;
   font-size: 1.1rem;
   font-weight: 600;
-  letter-spacing: 0;
+  letter-spacing: -.04em;
   line-height: 1.15;
 }
 .chore-preference { flex-shrink: 0; }
@@ -211,6 +199,7 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
 .preference-face.preference-emoji-4 { color: var(--dislike-4); }
 .preference-face.preference-emoji-5 { color: var(--dislike-5); }
 
+.color-static { display: inline-block; cursor: default; }
 /* drop targets, wobble */
 .chore-list.no-drop { opacity: .3; }
 @keyframes shake {
@@ -282,3 +271,20 @@ a { text-decoration-thickness: 1px; text-underline-offset: .15em; }
   .color-toggle { width: 1.5rem; height: 1.5rem; }
   .color-swatch { width: 2.25rem; height: 2.25rem; }
 }
+
+.chore {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin: 0;
+  padding: .85rem 0;                    
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  cursor: grab;
+  background-color: transparent;
+}
+.chore + .chore { border-top: 1px solid var(--ink); }
+/* row separation between chores, same 1px ink line as the tables */
+.chore + .chore { border-top: 1px solid var(--ink); }

@@ -23,8 +23,7 @@
     <div class="col-md-3">{{ form.submit(class="btn btn-primary w-100") }}</div>
   </form>
   {% if session['role'] != 'admin' %}
-  <p class="swiss-meta mb-3"><span>move any chore to your list to take it</span><span>new chores can be left unassigned</span></p>
-  {% else %}
+<p class="swiss-meta mb-3"><span>drag an unassigned chore to your list to take it</span><span>new chores can be left unassigned</span></p>  {% else %}
   <form method="POST" action="{{ url_for('auto_assign') }}" class="auto-assign mb-4">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button type="submit" class="btn btn-secondary">auto-assign unassigned chores</button>
@@ -45,13 +44,15 @@
 
     {% for u in users %}
     <div class="col-md-4 board-column">
-      <h2 class="h5 board-name">
-        {{ u.username }}
-        {% if session['role'] == 'admin' or u.id == session['user_id'] %}
-        <button type="button" class="color-toggle" style="--swatch: {{ u.note_color }}" aria-expanded="false"
-                aria-label="Change {{ u.username }}'s note color" title="Change note color"></button>
-        {% endif %}
-      </h2>
+    <h2 class="h5 board-name">
+      {{ u.username }}
+      {% if session['role'] == 'admin' or u.id == session['user_id'] %}
+      <button type="button" class="color-toggle" style="--swatch: {{ u.note_color }}" aria-expanded="false"
+              aria-label="Change {{ u.username }}'s note color" title="Change note color"></button>
+      {% else %}
+      <span class="color-toggle color-static" style="--swatch: {{ u.note_color }}" aria-hidden="true"></span>
+      {% endif %}
+    </h2>
       {% if session['role'] == 'admin' or u.id == session['user_id'] %}
       <div class="color-picker" data-user-id="{{ u.id }}" hidden>
         {% for color in note_colors %}
@@ -61,9 +62,9 @@
       </div>
       {% endif %}
       <p class="workload" title="Each chore counts as {{ u.username }}'s dislike rating for it (3 if not rated)"></p>
-      <div class="chore-list" data-user-id="{{ u.id }}" style="--owner-color: {{ u.note_color }}"
-           data-color="{{ u.note_color }}" data-initials="{{ u.username[:2]|upper }}" data-name="{{ u.username }}">
-        {% for c in chores if c.assignee_id == u.id %}{{ chore_card(c) }}{% endfor %}
+      <div class="chore-list{{ ' is-mine' if u.id == session['user_id'] }}" data-user-id="{{ u.id }}" style="--owner-color: {{ u.note_color }}"
+      data-color="{{ u.note_color }}" data-initials="{{ u.username[:2]|upper }}" data-name="{{ u.username }}">
+      {% for c in chores if c.assignee_id == u.id %}{{ chore_card(c) }}{% endfor %}
       </div>
     </div>
     {% endfor %}
